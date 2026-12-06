@@ -1,0 +1,3 @@
+A transformer transfers electrical energy between circuits.
+It works on the principle of electromagnetic induction.
+Copper losses occur due to the resistance of transformer windings.
