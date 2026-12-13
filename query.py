@@ -1,106 +1,42 @@
-from dotenv import load_dotenv
-from google import genai
-import os
-import chromadb
-from sentence_transformers import SentenceTransformer
+from rag.embeddings import load_model
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
-print("Embedding model loaded successfully")
+from rag.vector_store import get_client, get_collection
 
-client = chromadb.PersistentClient(
-    path = "./manual_pdf_chroma_db"
+from rag.retriever import (
+    retrieve_documents,
+    build_context,
+    is_relevant
 )
-collection = client.get_collection(
-    name = "pdf_manual_embeddings",
-    embedding_function = None
+
+from rag.generator import (
+    get_gemini_client,
+    build_prompt,
+    generate_answer
 )
-print("Collection initialized successfully")
-if collection.count() == 0:
-    raise ValueError("Collection is empty. Run ingest.py first.")
 
-print("Total documents:", collection.count())
+def main():
+    model = load_model()
 
-question = input("\nEnter your question: ").strip()
+    client = get_client()
 
-if not question:
-    raise ValueError("Question cannot be empty!")
+    collection = get_collection(client)
 
-query_embedding = model.encode(question)
+    question = input("\nEnter Your Question").strip()
+    results = retrieve_documents(collection , model , question)
 
-results = collection.query(
-    query_embeddings=[query_embedding.tolist()],
-    n_results=min(2, collection.count())
-)
-retrieved_documents = results["documents"][0]
+    if not is_relevant(results):
+      print("The retrieved documents are not relevant enough.")
+      print("Gemini will not be called.")
+      return
+    context = build_context(results)
 
-if not retrieved_documents:
-    raise ValueError("No relevant documents were retrieved!")
+    gemini_client = get_gemini_client()
 
-context = "\n\n".join(retrieved_documents)
+    prompt = build_prompt(context , question)
 
-print("\nRetrieved documents:")
-
-for i, document in enumerate(retrieved_documents, start=1):
-    print(f"\nChunk {i}:")
-    print(document)
-
-print("\nDistances:")
-print(results["distances"])
-
-print("\nMetadata:")
-print(results["metadatas"])
-first_distance = results["distances"][0][0]
-
-threshold = 1.5
-
-if first_distance > threshold:
-
-    print("\nThe retrieved document is not relevant enough.")
-    print("Gemini will not be called.")
-
-else:
-    load_dotenv()
-    api_key = os.getenv("GEMINI_API_KEY")
-
-    if not api_key:
-        raise ValueError("GEMINI_API_KEY not found! Check your .env file.")
-
-    print("\nRelevant document found!")
-    prompt = f"""
-    You are a question-answering assistant.
-
-    Answer the question using ONLY the context provided below.
-
-    If the answer is not present in the context,
-    clearly say: "I don't know based on the provided document."
-
-    Do not use outside knowledge or make up information.
-
-    Context:
-    {context}
-
-    Question:
-    {question}
-
-    Answer:
-    """
-    gemini_client = genai.Client(api_key=api_key)
-
-    print("Gemini client initialized successfully!")
-
-    response = gemini_client.models.generate_content(
-        model="gemini-3.6-flash",
-        contents=prompt,
-        config={
-            "http_options": {
-                "timeout": 120000
-            }
-        }
-    )
-
+    response = generate_answer(gemini_client , prompt)
     print("\n========== FINAL RAG ANSWER ==========\n")
+    print(response)
 
-    if response.text:
-        print(response.text)
-    else:
-        print("Gemini returned an empty response.")
+if __name__ == "__main__":
+    main()

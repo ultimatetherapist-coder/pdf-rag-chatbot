@@ -1,0 +1,10 @@
+PDF_PATH = "sample.pdf"
+CHUNK_SIZE = 50
+CHUNK_OVERLAP = 10
+EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+CHROMA_DB_PATH = "./manual_pdf_chroma_db"
+COLLECTION_NAME = "pdf_manual_embeddings"
+TOP_K = 2
+RELEVANCE_THRESHOLD = 1.5
+GEMINI_MODEL = "gemini-3.6-flash"
+GEMINI_TIMEOUT = 120000

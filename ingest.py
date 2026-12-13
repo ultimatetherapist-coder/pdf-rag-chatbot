@@ -1,61 +1,27 @@
-from pypdf import PdfReader
-import chromadb
-from sentence_transformers import SentenceTransformer
-reader = PdfReader("sample.pdf")
-full_text = ""
-for page in reader.pages:
-    text = page.extract_text() or ""
-    full_text += text + "\n"
+from rag.config import PDF_PATH, CHUNK_SIZE, CHUNK_OVERLAP
 
-if not full_text.strip():
-    raise ValueError("No text can be extracted from pdf")
-print("Pdf extracted successfully")
+from rag.chunking import extract_text, chunk_text
 
-words = full_text.split()
+from rag.embeddings import load_model, generate_embeddings
 
-chunk_size = 50
-overlap = 10
-
-chunks = []
-
-for word in range(0, len(words), chunk_size - overlap):
-    chunk = " ".join(words[word:word + chunk_size])
-
-    if chunk.strip():
-        chunks.append(chunk)
-
-print("Total chunks:", len(chunks))
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
-print("Embedding model loaded successfully")
-embeddings = model.encode(chunks)
-print("Embedding Shape" , embeddings.shape)
-
-client = chromadb.PersistentClient(
-    path = "./manual_pdf_chroma_db"
-)
-collection = client.get_or_create_collection(
-    name = "pdf_manual_embeddings",
-    embedding_function = None
-)
-print("Collection initialized successfully")
-
-ids = [f"chunk_{i}" for i in range(len(chunks))]
-
-metadatas = [
-    {
-        "source": "sample.pdf",
-        "chunk_number": i
-    }
-    for i in range(len(chunks))
-]
-
-collection.upsert(
-    ids=ids,
-    documents=chunks,
-    embeddings=embeddings.tolist(),
-    metadatas=metadatas
+from rag.vector_store import (
+    get_client,
+    get_or_create_collection,
+    store_embeddings
 )
 
-print("Embeddings stored successfully!")
-print("Total documents:", collection.count())
+def main():
+    full_text = extract_text(PDF_PATH)
+    chunks = chunk_text(full_text , CHUNK_SIZE , CHUNK_OVERLAP)
+
+    model = load_model()
+    embeddings = generate_embeddings(model,chunks)
+
+    client = get_client()
+
+    collection = get_or_create_collection(client)
+
+    store_embeddings(collection , chunks , embeddings , PDF_PATH)
+
+if __name__ == "__main__":
+    main()
