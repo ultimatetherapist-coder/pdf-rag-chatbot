@@ -1,4 +1,7 @@
 from pypdf import PdfReader
+from rag.logger import get_logger
+
+logger = get_logger(__name__)
 
 def extract_text(pdf_path):
     reader = PdfReader(pdf_path)
@@ -9,7 +12,7 @@ def extract_text(pdf_path):
 
     if not full_text.strip():
         raise ValueError("No text can be extracted from pdf")
-    print("Pdf extracted successfully")
+    logger.info("PDF extracted successfully")
     return full_text 
 
 def chunk_text(text, chunk_size, overlap):
@@ -29,5 +32,5 @@ def chunk_text(text, chunk_size, overlap):
         if chunk.strip():
             chunks.append(chunk)
 
-    print("Total chunks:", len(chunks))
+    logger.info("Total chunks: %d", len(chunks))
     return chunks

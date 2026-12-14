@@ -1,17 +1,19 @@
 import chromadb
 from rag.config import CHROMA_DB_PATH, COLLECTION_NAME 
+from rag.logger import get_logger
+logger = get_logger(__name__)
 def get_client():
     client = chromadb.PersistentClient(
     path= CHROMA_DB_PATH
     )
-    print("CLient initialized successfully")
+    logger.info("Client initialized successfully")
     return client
 def get_or_create_collection(client):
     collection = client.get_or_create_collection(
     name = COLLECTION_NAME,
     embedding_function = None
     )
-    print("Collection initialized successfully")
+    logger.info("Collection initialized successfully")
     return collection
 
 def get_collection(client):
@@ -39,5 +41,5 @@ def store_embeddings(collection, chunks, embeddings, source):
     embeddings=embeddings.tolist(),
     metadatas=metadatas
     )
-    print("Embeddings stored successfully!")
-    print("Total documents:", collection.count())
+    logger.info("Embeddings stored successfully!")
+    logger.info("Total documents: %d", collection.count())

@@ -2,6 +2,9 @@ from dotenv import load_dotenv
 from google import genai
 import os
 from rag.config import GEMINI_MODEL, GEMINI_TIMEOUT
+from rag.logger import get_logger
+
+logger = get_logger(__name__)
 
 def get_gemini_client():
     load_dotenv()
@@ -11,7 +14,7 @@ def get_gemini_client():
         raise ValueError("GEMINI_API_KEY not found! Check your .env file.")
     
     gemini_client = genai.Client(api_key=api_key)
-    print("Gemini client initialized successfully")
+    logger.info("Gemini client initialized successfully")
     return gemini_client
 
 def build_prompt(context, question):
@@ -33,9 +36,11 @@ def build_prompt(context, question):
 
     Answer:
     """
+    logger.debug("Prompt built successfully")
     return prompt
 
 def generate_answer(client, prompt):
+     logger.info("Sending request to Gemini")
      response = client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt,
@@ -48,5 +53,5 @@ def generate_answer(client, prompt):
      
      if not response.text:
         raise ValueError("Gemini returned an empty response.")
-
+     logger.info("Answer generated successfully")
      return response.text

@@ -13,8 +13,12 @@ from rag.generator import (
     build_prompt,
     generate_answer
 )
+from rag.logger import setup_logging, get_logger
 
+logger = get_logger(__name__)
 def main():
+    setup_logging()
+    logger.info("Question Answering Pipeline Started")
     model = load_model()
 
     client = get_client()
@@ -37,6 +41,7 @@ def main():
     response = generate_answer(gemini_client , prompt)
     print("\n========== FINAL RAG ANSWER ==========\n")
     print(response)
+    logger.info("Question Answering Pipeline Has Completed Successfully")
 
 if __name__ == "__main__":
     main()
